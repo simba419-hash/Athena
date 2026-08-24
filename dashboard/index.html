@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Athena — Behavioral Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b0e14;--panel:#131722;--panel2:#1a2030;--line:#232b3f;
+  --text:#e6ebf5;--dim:#8b94a8;--gold:#d9a441;--teal:#3ecfb2;
+  --red:#ef6461;--blue:#5c9ead;--purple:#a78bfa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.55}
+header{padding:28px 40px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px}
+h1{font-size:26px;font-weight:600;letter-spacing:.5px}
+h1 span{color:var(--gold)}
+.sub{color:var(--dim);font-size:13px;margin-top:4px}
+#agentbar{display:flex;gap:10px;flex-wrap:wrap}
+.chip{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+.chip.live{border-color:var(--teal);color:var(--teal)}
+.chip.live::before{content:"● ";}
+.chip.mock::before{content:"○ ";}
+main{max-width:1180px;margin:0 auto;padding:30px 40px 80px}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:24px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.panel h2{font-size:15px;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);margin-bottom:14px;font-weight:600}
+label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+select,input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button{width:100%;margin-top:16px;background:var(--gold);color:#14100a;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.3px}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.45;cursor:wait}
+button.secondary{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:28px 16px;text-align:center;color:var(--dim);cursor:pointer;transition:.2s}
+#drop.hover{border-color:var(--gold);color:var(--gold)}
+.ds-item{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:8px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}
+.ds-item:hover{border-color:var(--gold)}
+.ds-item.sel{border-color:var(--teal);background:rgba(62,207,178,.06)}
+.ds-meta{color:var(--dim);font-size:11px}
+#report{min-height:400px}
+.placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:380px;color:var(--dim);text-align:center}
+.placeholder .glyph{font-size:56px;color:var(--gold);opacity:.5;margin-bottom:12px}
+.layer{margin-bottom:26px}
+.layer>h3{font-size:17px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:11px;padding:3px 10px;border-radius:12px;background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th{color:var(--gold);text-align:left;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:7px 10px;border-bottom:1px solid rgba(35,43,63,.5);vertical-align:top}
+tr:hover td{background:rgba(217,164,65,.04)}
+ul.clean{list-style:none}
+ul.clean li{padding:8px 0 8px 24px;position:relative;border-bottom:1px solid rgba(35,43,63,.4);font-size:14px}
+ul.clean li::before{content:"◆";position:absolute;left:4px;color:var(--gold);font-size:11px;top:11px}
+.card{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:16px;margin:10px 0}
+.card h4{font-size:14px;margin-bottom:6px}
+.card .tags{margin:8px 0 10px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 9px;border-radius:10px;background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.tag.east{background:rgba(62,207,178,.1);color:var(--teal);border-color:rgba(62,207,178,.3)}
+.chartbox{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0;height:300px}
+.note{font-family:ui-monospace,monospace;font-size:12px;color:var(--dim);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0;white-space:pre-wrap}
+.verdict{font-size:15px;padding:12px 16px;border-radius:8px;margin:10px 0}
+.verdict.good{background:rgba(62,207,178,.08);border:1px solid var(--teal);color:var(--teal)}
+.verdict.warn{background:rgba(239,100,97,.07);border:1px solid var(--red);color:var(--red)}
+.kpis{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.kpi{flex:1;min-width:130px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center}
+.kpi .v{font-size:22px;font-weight:700;color:var(--gold)}
+.kpi .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.err{color:var(--red);font-size:13px;padding:8px 12px;background:rgba(239,100,97,.07);border-radius:6px;margin:6px 0}
+#toast{position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--gold);color:var(--text);padding:12px 20px;border-radius:10px;font-size:14px;display:none;z-index:99}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>PROJECT <span>ATHENA</span></h1>
+    <div class="sub">6-layer behavioral analytics · psychology-grade insight pipeline</div>
+  </div>
+  <div id="agentbar">checking agents…</div>
+</header>
+
+<main>
+<div class="grid">
+  <aside class="panel">
+    <h2>Data Ingestion</h2>
+    <div id="drop">Drop or click to upload<br><small>.csv · .xlsx · .json · transcripts (.txt)</small></div>
+    <input type="file" id="file" hidden accept=".csv,.xlsx,.xls,.json,.txt,.md">
+
+    <h2 style="margin-top:26px">Datasets</h2>
+    <div id="dslist" class="ds-meta">no datasets yet</div>
+
+    <h2 style="margin-top:26px">Pipeline Options <span style="text-transform:none;color:var(--dim)">(optional)</span></h2>
+    <label>Regression target</label><input type="text" id="opt_target" placeholder="auto">
+    <label>Predictors (comma-sep)</label><input type="text" id="opt_preds" placeholder="auto">
+    <label>ANOVA group column</label><input type="text" id="opt_group" placeholder="auto">
+    <label>Cluster count k</label><input type="number" id="opt_k" placeholder="3" min="2" max="6">
+    <button id="runbtn">▶ Run Full Pipeline</button>
+    <button id="runreview" class="secondary">▶ Run + Claude Review</button>
+  </aside>
+
+  <section class="panel" id="report">
+    <div class="placeholder"><div class="glyph">⚖</div>
+      Upload a dataset and run the pipeline.<br>The six layers will unfold here.
+    </div>
+  </section>
+</div>
+
+<div class="grid" style="margin-top:24px">
+  <aside class="panel">
+    <h2>Agent Console</h2>
+    <label>Dataset context</label>
+    <select id="ac_dataset"><option value="">— none (general chat) —</option></select>
+    <label>Role</label>
+    <select id="ac_role">
+      <option value="overseer">Overseer</option>
+      <option value="analyst">Analyst</option>
+      <option value="reviewer">Reviewer</option>
+    </select>
+    <label>Message</label>
+    <textarea id="ac_msg" rows="4" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px;font-family:inherit" placeholder="Ask about your data, stats, or strategy…"></textarea>
+    <button id="ac_send">Send ➤</button>
+    <div id="ac_out" class="note" style="display:none;margin-top:12px;max-height:260px;overflow:auto"></div>
+  </aside>
+
+  <section class="panel">
+    <h2>Dataset Preview</h2>
+    <div id="dspreview" class="sub">select a dataset on the left</div>
+  </section>
+</div>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=q=>document.querySelector(q);
+let selectedDs=null;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200);}
+
+async function api(path,opts){
+  const r=await fetch(path,opts);
+  const body=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(body.detail||r.statusText);
+  return body;
+}
+
+async function loadHealth(){
+  try{
+    const h=await api('/api/health');
+    $('#agentbar').innerHTML=h.agents.map(a=>
+      `<div class="chip ${a.live?'live':'mock'}">${a.display_name}</div>`).join('');
+  }catch{$('#agentbar').textContent='server offline';}
+}
+
+async function loadDatasets(){
+  const list=await api('/api/datasets');
+  const el=$('#dslist');
+  if(!list.length){el.textContent='no datasets yet';return;}
+  el.innerHTML='';
+  list.forEach(d=>{
+    const div=document.createElement('div');
+    div.className='ds-item'+(selectedDs===d.id?' sel':'');
+    div.innerHTML=`<span>${esc(d.name)}</span><span class="ds-meta">${d.rows}×${d.cols}</span>`;
+    div.onclick=()=>{selectedDs=d.id;loadDatasets();loadPreview(d.id);};
+    el.appendChild(div);
+  });
+  const sel=$('#ac_dataset');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— none (general chat) —</option>'+
+    list.map(d=>`<option value="${d.id}"${d.id===cur?' selected':''}>${esc(d.name)}</option>`).join('');
+}
+
+async function loadPreview(id){
+  const el=$('#dspreview');
+  el.textContent='loading…';
+  try{
+    const d=await api('/api/datasets/'+id);
+    const cols=[...new Set(d.preview.flatMap(r=>Object.keys(r)))].slice(0,8);
+    el.innerHTML=`<p class="sub"><b style="color:var(--text)">${esc(d.name)}</b> · ${d.rows} rows × ${d.cols} cols</p>`+
+      table(cols, d.preview.map(r=>cols.map(c=>{
+        const v=r[c];const s=v==null?'':String(v);
+        return s.length>28?s.slice(0,27)+'…':s;
+      })));
+  }catch(e){el.textContent='preview failed: '+e.message;}
+}
+
+$('#ac_send').onclick=async()=>{
+  const msg=$('#ac_msg').value.trim();
+  if(!msg)return;
+  const btn=$('#ac_send');btn.disabled=true;
+  const out=$('#ac_out');out.style.display='block';
+  out.textContent='thinking…';
+  try{
+    const body={prompt:msg};
+    const dsid=$('#ac_dataset').value;
+    if(dsid)body.dataset_id=dsid;
+    const r=await api('/api/agent/'+$('#ac_role').value,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)});
+    out.textContent=`[${r.live?'LIVE':'mock'}] `+r.answer;
+  }catch(e){out.textContent='error: '+e.message;}
+  btn.disabled=false;
+};
+
+$('#drop').onclick=()=>$('#file').click();
+$('#drop').ondragover=e=>{e.preventDefault();$('#drop').classList.add('hover');};
+$('#drop').ondragleave=()=>$('#drop').classList.remove('hover');
+$('#drop').ondrop=e=>{e.preventDefault();$('#drop').classList.remove('hover');upload(e.dataTransfer.files[0]);};
+$('#file').onchange=e=>upload(e.target.files[0]);
+
+async function upload(file){
+  if(!file)return;
+  const fd=new FormData();fd.append('file',file);
+  toast('uploading '+file.name+'…');
+  try{
+    const meta=await api('/api/upload',{method:'POST',body:fd});
+    toast(`ingested: ${meta.rows} rows × ${meta.cols} cols`);
+    selectedDs=meta.id;
+    await loadDatasets();
+  }catch(e){toast('upload failed: '+e.message);}
+}
+
+function opts(review){
+  const o={review};
+  const t=$('#opt_target').value.trim();if(t)o.target=t;
+  const p=$('#opt_preds').value.trim();
+  if(p)o.predictors=p.split(',').map(s=>s.trim()).filter(Boolean);
+  const g=$('#opt_group').value.trim();if(g)o.group_col=g;
+  const k=$('#opt_k').value;if(k)o.k=+k;
+  return o;
+}
+
+async function run(review){
+  if(!selectedDs)return toast('select a dataset first');
+  const btns=[ $('#runbtn'),$('#runreview')];
+  btns.forEach(b=>b.disabled=true);
+  $('#runbtn').textContent='⏳ running 6 layers…';
+  try{
+    const report=await api(`/api/datasets/${selectedDs}/pipeline`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(opts(review))});
+    render(report);
+    toast('pipeline complete');
+  }catch(e){toast('pipeline failed: '+e.message);}
+  btns.forEach(b=>b.disabled=false);
+  $('#runbtn').textContent='▶ Run Full Pipeline';
+}
+$('#runbtn').onclick=()=>run(false);
+$('#runreview').onclick=()=>run(true);
+
+const L=(n,t)=>`<div class="layer"><h3>${n}<span class="badge">LAYER ${n[5]}</span></h3>${t}</div>`;
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function table(headers,rows){
+  return `<table><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${
+    rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+
+function render(rep){
+  const Ls=rep.layers||{};let html='';
+
+  html+=L('Layer 1 — Ingestion',
+    `<p class="sub">${esc(rep.dataset?.name)} · ${rep.dataset?.rows} rows × ${rep.dataset?.cols} cols</p>`);
+
+  const l2=Ls.layer_2_processing||{};
+  let l2h='';
+  if(l2.cleaning)l2h+=`<div class="kpis">
+      <div class="kpi"><div class="v">${l2.cleaning.rows_after}</div><div class="l">rows clean</div></div>
+      <div class="kpi"><div class="v">${l2.cleaning.rows_dropped}</div><div class="l">dropped</div></div>
+      <div class="kpi"><div class="v">${(l2.reliability?.cronbach_alpha??'—')}</div><div class="l">cronbach α</div></div></div>
+    ${(l2.cleaning.actions||[]).map(a=>`<div class="note">${esc(a)}</div>`).join('')}
+    ${l2.reliability?.interpretation?`<p class="sub">scale: ${esc(l2.reliability.interpretation)}</p>`:''}`;
+  const sent=l2.sentiment?.analyzed_columns||{};
+  if(Object.keys(sent).length){
+    l2h+=table(['text column','mean tone','% positive','% negative'],
+      Object.entries(sent).map(([c,s])=>[esc(c),
+        `<b style="color:${s.mean_compound>=0?'var(--teal)':'var(--red)'}">${s.mean_compound}</b>`,
+        s.pct_positive+'%',s.pct_negative+'%']));
+  }
+  html+=L('Layer 2 — Behavioral Processing',l2h||'—');
+
+  const l3=Ls.layer_3_analytics||{};
+  let l3h='';
+  const corr=l3.correlations_top||[];
+  if(corr.length){
+    l3h+=`<div class="chartbox"><canvas id="corrChart"></canvas></div>`;
+    l3h+=table(['variable A','variable B','r','strength'],corr.map(c=>
+      [esc(c.a),esc(c.b),`<b>${c.r}</b>`,esc(c.strength)]));
+  }
+  const reg=l3.regression;
+  if(reg)l3h+=`<div class="card"><h4>OLS Regression → ${esc(reg.target)}</h4>
+    R² = <b>${reg.r_squared}</b> · adj R² = ${reg.adj_r_squared} · n=${reg.n}
+    ${table(['term','coef','p','sig?'],Object.entries(reg.terms).map(([k,t])=>
+      [esc(k),t.coef,t.p_value,t.significant?'✓':'—']))}</div>`;
+  const an=l3.anova;
+  if(an)l3h+=`<div class="card"><h4>ANOVA — ${esc(an.value_column)} by ${esc(an.group_column)}</h4>
+    F=<b>${an.f_statistic}</b>, p=${an.p_value} → <span class="${an.significant?'verdict good':'verdict warn'}" style="display:inline-block;padding:2px 10px">${an.significant?'significant':'not significant'}, ${esc(an.effect_size_label)} (η²=${an.eta_squared})</span>
+    ${table(['group','mean'],Object.entries(an.group_means).map(([g,m])=>[esc(g),m]))}</div>`;
+  const cl=l3.clusters;
+  if(cl){l3h+=`<div class="card"><h4>k-means segments (k=${cl.k})</h4>silhouette <b>${cl.silhouette_score}</b>
+    ${table(['cluster','size %',...cl.features_used.map(f=>esc(f))],
+      Object.entries(cl.cluster_profiles).map(([cid,p])=>
+        [`#${cid}`,p.size_pct+'%',...cl.features_used.map(f=>p.means[f]??'—')]))}</div>`;}
+  ['regression_error','anova_error','clusters_error'].forEach(k=>{
+    if(l3[k])l3h+=`<div class="err">${esc(l3[k])}</div>`;});
+  html+=L('Layer 3 — Statistical Analytics',l3h||'—');
+
+  const l4=Ls.layer_4_strategy||{};
+  let l4h=`<ul class="clean">${(l4.executive_summary||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`;
+  const roi=l4.roi_projection;
+  if(roi&&roi.scenarios)l4h+=`<h4 style="margin-top:14px">ROI projection${roi.conversion_column_used?` (${esc(roi.conversion_column_used)})`:''}</h4>`+
+    table(['scenario','rate','value / 1,000 people'],
+      Object.entries(roi.scenarios).map(([s,d])=>[s,d.projected_rate,'+ $'+d.extra_value_per_1000_people]));
+  if((l4.risk_register||[]).length)
+    l4h+=table(['risk','likelihood','impact','mitigation'],l4.risk_register.map(r=>
+      [esc(r.risk),esc(r.likelihood),esc(r.impact),esc(r.mitigation)]));
+  html+=L('Layer 4 — Strategic Translation',l4h||'—');
+
+  const l5=Ls.layer_5_intervention||{};
+  let l5h='';
+  (l5.interventions||[]).forEach(n=>{
+    l5h+=`<div class="card"><h4>${esc(n.title)}</h4>
+      <div class="tags"><span class="tag">SDT · ${esc(n.sdt_need)}</span>${
+        n.east_principles.map(p=>`<span class="tag east">EAST · ${esc(p)}</span>`).join('')}</div>
+      <ul class="clean">${n.tactics.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+      <p class="sub">${esc(n.rationale)}</p></div>`;});
+  if(l5.ai_enrichment)l5h+=`<div class="note">AI enrichment (${esc(l5.ai_enrichment.source)}): ${esc(l5.ai_enrichment.text)}</div>`;
+  if(l5.measurement_plan)l5h+=`<p class="sub">measure: ${esc(l5.measurement_plan.primary_metrics.join(', '))} | guardrails: ${esc(l5.measurement_plan.guardrail_metrics.join(', '))}</p>`;
+  html+=L('Layer 5 — Intervention Design & Nudges',l5h||'—');
+
+  const l6=Ls.layer_6_feedback||{};
+  let l6h='';
+  const ab=l6.ab_test;
+  if(ab&&!ab.note){
+    l6h+=`<div class="verdict ${ab.significant_at_05?'good':'warn'}">${esc(ab.recommendation)} (p=${ab.p_value}, lift ${ab.relative_lift_pct}%)</div>`+
+      table(['metric','A','B'],[['conversion rate',ab.rate_A,ab.rate_B]])+
+      `<p class="sub">outcome: ${esc(ab.outcome_column||'')} · groups: ${esc(ab.group_column||'')}</p>`;
+  }else if(ab)l6h+=`<p class="sub">${esc(ab.note)}</p>`;
+  if(ab&&ab.ab_test_error)l6h+=`<div class="err">${esc(ab.ab_test_error)}</div>`;
+  const tr=l6.trend;
+  if(tr&&!tr.note&&tr.direction){
+    l6h+=`<div class="chartbox"><canvas id="trendChart"></canvas></div>
+      <div class="kpis"><div class="kpi"><div class="v">${esc(tr.direction)}</div><div class="l">direction</div></div>
+      <div class="kpi"><div class="v">${tr.pct_change_first_to_last}%</div><div class="l">first→last</div></div>
+      <div class="kpi"><div class="v">${esc(tr.momentum)}</div><div class="l">momentum</div></div></div>`;
+  }else if(tr)l6h+=`<p class="sub">${esc(tr.note)}</p>`;
+  html+=L('Layer 6 — Feedback Loop & Adaptive Measurement',l6h||'—');
+
+  (rep.orchestration_notes||[]).forEach(n=>{
+    html+=`<details class="layer"><h3 style="cursor:pointer">Overseer note — ${esc(n.stage)}</h3><div class="note">${esc(n.note)}</div></details>`;});
+  if(rep.review)html+=`<details class="layer"><h3 style="cursor:pointer">Claude review pass</h3><div class="note">${esc(rep.review)}</div></details>`;
+  if(rep.review_error)html+=`<div class="err">${esc(rep.review_error)}</div>`;
+
+  $('#report').innerHTML=html;
+
+  if(corr.length)new Chart($('#corrChart'),{
+    type:'bar',
+    data:{labels:corr.map(c=>`${c.a.slice(0,14)} ↔ ${c.b.slice(0,14)}`),
+      datasets:[{data:corr.map(c=>c.r),backgroundColor:corr.map(c=>c.r>=0?'#3ecfb2':'#ef6461')}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},
+      scales:{x:{min:-1,max:1,grid:{color:'#232b3f'}},y:{ticks:{color:'#8b94a8',font:{size:10}},grid:{display:false}}}}});
+
+  if(tr&&tr._series)new Chart($('#trendChart'),{type:'line',
+    data:{labels:tr._series.map(p=>p.d),datasets:[{data:tr._series.map(p=>p.v),
+      borderColor:'#d9a441',backgroundColor:'rgba(217,164,65,.12)',fill:true,tension:.3}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'#232b3f'},ticks:{maxTicksLimit:8,color:'#8b94a8'}},y:{grid:{color:'#232b3f'}}}}});
+}
+
+loadHealth();loadDatasets();
+</script>
+</body>
+</html>
